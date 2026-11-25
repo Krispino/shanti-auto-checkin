@@ -50,6 +50,7 @@ function Admin() {
   const [entrando, setEntrando] = useState(false);
   const [reservaDireta, setReservaDireta] = useState(false);
   const [buscaVazia, setBuscaVazia] = useState(false);
+  const [soNaAgenda, setSoNaAgenda] = useState(false);
   const [valorPendente, setValorPendente] = useState("");
   const [resultado, setResultado] = useState<{quarto: string; quartoKey: string; checkin: string; checkout: string; plataforma: string; configuracao: string; horario: string} | null>(null);
   const [listaResultados, setListaResultados] = useState<{nome: string; quarto: string; quartoKey: string; checkin: string; checkout: string; plataforma: string; configuracao: string; horario: string}[]>([]);
@@ -110,6 +111,7 @@ function Admin() {
     setResultado(null);
     setListaResultados([]);
     setBuscaVazia(false);
+    setSoNaAgenda(false);
     let found = false;
     try {
       if (nome) {
@@ -146,6 +148,17 @@ function Admin() {
           } else {
             setListaResultados(data.resultados);
           }
+          found = true;
+        }
+      }
+      if (!found && nome && checkin) {
+        const res = await fetch(
+          `/api/quarto-reserva?nome=${encodeURIComponent(nome)}&checkin=${encodeURIComponent(checkin)}`,
+        );
+        const data = await res.json();
+        if (data.quartoKey) {
+          setQuarto(data.quartoKey as any);
+          setSoNaAgenda(true);
           found = true;
         }
       }
@@ -379,6 +392,12 @@ ${link}` : null,
           {buscaVazia && (
             <p className="text-xs text-destructive">
               Nenhum cadastro encontrado. Verifique o nome ou a data, ou preencha manualmente abaixo.
+            </p>
+          )}
+
+          {soNaAgenda && (
+            <p className="text-xs text-muted-foreground">
+              Reserva achada na agenda (o hóspede ainda não preencheu o cadastro). Acomodação preenchida; confira a saída abaixo.
             </p>
           )}
 

@@ -26,8 +26,9 @@ App de auto check-in para hóspedes da Shanti Pousada.
   `shantipousada@gmail.com`). Os `.md` em `docs/apps-script-*.md` guardam só os
   trechos (agenda, leitor do Innotel, consulta de quarto); o `doPost` e a
   gravação na planilha não estão aqui. O script tem o token escrito no código,
-  então nunca copiar o arquivo inteiro para o repo. Última versão publicada: 32
-  (09/11/2026, reconhece "Motor de reservas", valida o ano e avisa e-mail não
+  então nunca copiar o arquivo inteiro para o repo. Última versão publicada: 33
+  (02/12/2026, reserva com vários quartos cria um evento por quarto; a 32
+  reconhece "Motor de reservas", valida o ano e avisa e-mail não
   reconhecido; a 31 passou os e-mails de aviso pra Joelice; a 29 adicionou `acao=quarto`).
 - Segredos no Worker (via `wrangler secret put`): `SHEETS_TOKEN` (token do Apps
   Script) e `ADMIN_SENHA` (senha do /admin, com fallback em `src/server.ts`).

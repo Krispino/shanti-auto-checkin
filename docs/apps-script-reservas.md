@@ -49,6 +49,12 @@ Se o hóspede já tiver feito o cadastro antes do e-mail ser lido (o gatilho rod
 a cada 5 minutos), o script não cria um segundo evento: ele adota o evento do
 formulário para o mesmo quarto e dia de check-in, só marcando a referência.
 
+Reserva com mais de um quarto (o Innotel lista todos em "Tipo de Quarto")
+gera um evento para cada um, com a mesma referência. Modificação atualiza todos
+(quarto retirado da reserva fica como CANCELADA) e cancelamento cancela todos.
+Evento lançado à mão com a linha `Referência: LOCALIZADOR` na descrição é
+reconhecido como da reserva.
+
 Quarto que o script não reconhece sai como `QUARTO A CONFIRMAR`, com o nome
 original do Innotel na descrição.
 
@@ -152,19 +158,33 @@ function interpretarEmail_(assunto, html) {
 
   if (/^n\/?a$/i.test(r.nome)) r.nome = '';
   if (!r.checkin || !r.checkout) return null;
-  r.quarto = reconhecerQuarto_(r.quartoOriginal);
+  r.quartos = reconhecerQuartos_(r.quartoOriginal);
   return r;
 }
 
-function acharEventoPorReserva_(cal, referencia) {
+function reconhecerQuartos_(textoQuarto) {
+  return QUARTOS_EMAIL.filter(function (q) { return q.padrao.test(textoQuarto); });
+}
+
+function chaveDoEvento_(evento) {
+  var quarto = reconhecerQuarto_(evento.getTag('quarto') || evento.getTitle());
+  return quarto ? quarto.chave : '';
+}
+
+function acharEventosPorReserva_(cal, referencia) {
   var hoje = new Date();
   var de = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 60);
   var ate = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 540);
   var eventos = cal.getEvents(de, ate);
-  for (var i = 0; i < eventos.length; i++) {
-    if (eventos[i].getTag('reserva') === referencia) return eventos[i];
-  }
-  return null;
+  var marca = 'Referência: ' + referencia;
+  return eventos.filter(function (e) {
+    var tag = e.getTag('reserva');
+    if (tag) return tag === referencia;
+    if ((e.getDescription() + '\n').indexOf(marca + '\n') === -1) return false;
+    e.setTag('reserva', referencia);
+    e.setTag('origem', 'email');
+    return true;
+  });
 }
 
 function tituloReserva_(r) {
@@ -207,6 +227,50 @@ function adotarEventoDoFormulario_(cal, inicio, r) {
   return null;
 }
 
+function cancelarEvento_(evento) {
+  if (evento.getTitle().indexOf('CANCELADA') === 0) return;
+  evento.setTitle('CANCELADA · ' + evento.getTitle());
+  evento.setColor(CalendarApp.EventColor.GRAY);
+}
+
+function parearEventos_(quartos, eventos) {
+  var livres = eventos.slice();
+  var pares = quartos.map(function (quarto) {
+    var evento = null;
+    for (var i = 0; i < livres.length && !evento; i++) {
+      if (quarto && chaveDoEvento_(livres[i]) === quarto.chave) evento = livres.splice(i, 1)[0];
+    }
+    return { quarto: quarto, evento: evento };
+  });
+  pares.forEach(function (par) {
+    if (!par.evento && livres.length) par.evento = livres.shift();
+  });
+  return { pares: pares, sobras: livres };
+}
+
+function aplicarQuarto_(cal, r, inicio, fim, evento) {
+  evento = evento || adotarEventoDoFormulario_(cal, inicio, r);
+
+  if (evento) {
+    evento.setAllDayDates(inicio, fim);
+    if (r.quarto) evento.setTag('quarto', r.quarto.chave);
+    if (evento.getTag('origem') === 'email' && r.nome) {
+      evento.setTitle(tituloReserva_(r));
+      evento.setDescription(descricaoReserva_(r));
+    }
+    return;
+  }
+
+  if (r.status === 'pendente') return;
+
+  evento = cal.createAllDayEvent(tituloReserva_(r), inicio, fim);
+  evento.setDescription(descricaoReserva_(r));
+  evento.setColor(CalendarApp.EventColor.GRAY);
+  evento.setTag('reserva', r.referencia);
+  evento.setTag('origem', 'email');
+  if (r.quarto) evento.setTag('quarto', r.quarto.chave);
+}
+
 function aplicarReserva_(r) {
   var inicio = dataLocal_(r.checkin);
   var checkout = dataLocal_(r.checkout);
@@ -215,33 +279,26 @@ function aplicarReserva_(r) {
 
   var cal = CalendarApp.getCalendarById(AGENDA_ID);
   if (!cal) return;
-  var evento = acharEventoPorReserva_(cal, r.referencia) || adotarEventoDoFormulario_(cal, inicio, r);
+  var eventos = acharEventosPorReserva_(cal, r.referencia);
 
   if (r.status === 'cancelada') {
-    if (evento && evento.getTitle().indexOf('CANCELADA') !== 0) {
-      evento.setTitle('CANCELADA · ' + evento.getTitle());
-      evento.setColor(CalendarApp.EventColor.GRAY);
+    if (!eventos.length) {
+      r.quartos.forEach(function (quarto) {
+        r.quarto = quarto;
+        var doFormulario = adotarEventoDoFormulario_(cal, inicio, r);
+        if (doFormulario) eventos.push(doFormulario);
+      });
     }
+    eventos.forEach(cancelarEvento_);
     return;
   }
 
-  if (r.status === 'pendente' && !evento) return;
-
-  if (evento) {
-    evento.setAllDayDates(inicio, fim);
-    if (evento.getTag('origem') === 'email' && r.nome) {
-      evento.setTitle(tituloReserva_(r));
-      evento.setDescription(descricaoReserva_(r));
-    }
-    return;
-  }
-
-  evento = cal.createAllDayEvent(tituloReserva_(r), inicio, fim);
-  evento.setDescription(descricaoReserva_(r));
-  evento.setColor(CalendarApp.EventColor.GRAY);
-  evento.setTag('reserva', r.referencia);
-  evento.setTag('origem', 'email');
-  if (r.quarto) evento.setTag('quarto', r.quarto.chave);
+  var resultado = parearEventos_(r.quartos.length ? r.quartos : [null], eventos);
+  resultado.pares.forEach(function (par) {
+    r.quarto = par.quarto;
+    aplicarQuarto_(cal, r, inicio, fim, par.evento);
+  });
+  if (r.status !== 'pendente' && r.quartos.length) resultado.sobras.forEach(cancelarEvento_);
 }
 
 function avisarNaoReconhecido_(assunto) {
@@ -295,6 +352,13 @@ function semAcento_(s) {
 function acharEventoDoCadastro_(cal, inicio, primeiroNome, quartoKey) {
   var doDia = cal.getEventsForDay(inicio);
   var alvo = semAcento_(primeiroNome);
+  if (alvo && quartoKey) {
+    for (var k = 0; k < doDia.length; k++) {
+      if (semAcento_(doDia[k].getTitle()).indexOf(alvo) === 0 && chaveDoEvento_(doDia[k]) === quartoKey) {
+        return doDia[k];
+      }
+    }
+  }
   if (alvo) {
     for (var i = 0; i < doDia.length; i++) {
       if (semAcento_(doDia[i].getTitle()).indexOf(alvo) === 0) return doDia[i];

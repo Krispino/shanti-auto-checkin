@@ -120,14 +120,14 @@ automático não cobriu).
 
 ---
 
-## 1.4 Pagamento — 50% de sinal via Pix `/reservaSinal`
+## 1.4 Pagamento integral via Pix `/reservaSinal`
 
 Para reserva direta. **O CNPJ e o nome completo ficam só neste doc interno —
 nunca em conteúdo público do site ou redes sociais.**
 
 **Tom Fabio:**
 
-> Pra confirmar a reserva, a gente pede o pagamento de 50% do valor total.
+> Pra confirmar a reserva, a gente pede o pagamento integral.
 >
 > Pix (CNPJ):
 > 14.984.715/0001-30
@@ -135,23 +135,17 @@ nunca em conteúdo público do site ou redes sociais.**
 >
 > Depois do pagamento, me manda o comprovante por aqui mesmo, ok?
 >
-> Os outros 50% podem ser pagos em dinheiro, Pix ou cartão de crédito na
-> chegada.
->
 > Qualquer dúvida, tô à disposição 🙏
 
 **Tom formal:**
 
-> Para confirmar a reserva, solicitamos o pagamento de 50% do valor total.
+> Para confirmar a reserva, solicitamos o pagamento integral.
 >
 > Pix (CNPJ):
 > 14.984.715/0001-30
 > Fábio Crispim de Oliveira
 >
 > Depois do pagamento, envie o comprovante por aqui mesmo.
->
-> Os outros 50% podem ser pagos em dinheiro, Pix ou cartão de crédito na
-> chegada.
 >
 > Qualquer dúvida, estamos à disposição.
 

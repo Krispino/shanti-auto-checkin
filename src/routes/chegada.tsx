@@ -87,8 +87,6 @@ function Chegada() {
   );
   const [, setTick] = useState(0);
   const [videoDuration, setVideoDuration] = useState<number | null>(null);
-  const [reservaDireta, setReservaDireta] = useState(false);
-  const [valorPendente, setValorPendente] = useState("");
   const [chegadaConfirmada, setChegadaConfirmada] = useState(false);
   const [urlLida, setUrlLida] = useState(false);
 
@@ -96,8 +94,6 @@ function Chegada() {
     const sp = new URLSearchParams(window.location.search);
     setReserva(getReservaFromSearch(sp));
     setUrlLida(true);
-    setReservaDireta(sp.get("reserva") === "direta");
-    setValorPendente(sp.get("valor") || "");
     const id = setInterval(() => setTick((t) => t + 1), 60_000);
     return () => clearInterval(id);
   }, []);
@@ -179,19 +175,6 @@ function Chegada() {
             <StatusBadge liberado={liberado} />
           </div>
         </div>
-
-        {/* Pagamento pendente */}
-        {reservaDireta && (
-          <div
-            className="mt-4 rounded-lg p-4 bg-card"
-            style={{ border: "1px solid var(--border)", borderLeftWidth: "4px", borderLeftColor: "var(--terracota)" }}
-          >
-            <div className="text-sm font-medium" style={{ color: "var(--terracota)" }}>Pagamento pendente</div>
-            <p className="text-sm mt-1">
-              O saldo restante de 50% da reserva deve ser pago assim que você chegar.{valorPendente ? ` Valor pendente: R$ ${valorPendente}.` : ""} Aceitamos Pix, cartão de crédito/débito e dinheiro.
-            </p>
-          </div>
-        )}
 
         {/* Countdown / status */}
         <div className="mt-4 rounded-lg border border-border bg-card p-8 text-center">

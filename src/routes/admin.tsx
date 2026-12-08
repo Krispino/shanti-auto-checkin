@@ -48,10 +48,8 @@ function Admin() {
   const [buscando, setBuscando] = useState(false);
   const [linkGerado, setLinkGerado] = useState("");
   const [entrando, setEntrando] = useState(false);
-  const [reservaDireta, setReservaDireta] = useState(false);
   const [buscaVazia, setBuscaVazia] = useState(false);
   const [soNaAgenda, setSoNaAgenda] = useState(false);
-  const [valorPendente, setValorPendente] = useState("");
   const [resultado, setResultado] = useState<{quarto: string; quartoKey: string; checkin: string; checkout: string; plataforma: string; configuracao: string; horario: string} | null>(null);
   const [listaResultados, setListaResultados] = useState<{nome: string; quarto: string; quartoKey: string; checkin: string; checkout: string; plataforma: string; configuracao: string; horario: string}[]>([]);
 
@@ -181,8 +179,6 @@ function Admin() {
       checkin,
       checkout,
       ...(nome ? { nome } : {}),
-      ...(reservaDireta ? { reserva: "direta" } : {}),
-      ...(reservaDireta && valorPendente ? { valor: valorPendente } : {}),
     });
     const link = `${base}?${params.toString()}`;
     setLinkGerado(link);
@@ -264,7 +260,7 @@ function Admin() {
     const endDate = new Date(checkout);
     endDate.setDate(endDate.getDate() + 1);
     const end = endDate.toISOString().split("T")[0].replace(/-/g, "");
-    const detailsRaw = `Hóspede: ${nome || "—"}\nAcomodação: ${room.label}${config ? `\nConfiguração: ${config}` : ""}${plat ? `\nPlataforma: ${plat}` : ""}${reservaDireta && valorPendente ? `\nPagamento pendente: R$ ${valorPendente}` : ""}`;
+    const detailsRaw = `Hóspede: ${nome || "—"}\nAcomodação: ${room.label}${config ? `\nConfiguração: ${config}` : ""}${plat ? `\nPlataforma: ${plat}` : ""}`;
     window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}&dates=${start}/${end}&details=${encodeURIComponent(detailsRaw)}&src=shantipousada%40gmail.com`, "_blank");
   }
 
@@ -294,7 +290,6 @@ Plataforma: ${plat}` : ""}`;
       config ? `Configuração: ${config}` : null,
       plat ? `Plataforma: ${plat}` : null,
       resultado?.horario ? `Horário de chegada: ${resultado.horario}` : null,
-      reservaDireta && valorPendente ? `Pagamento pendente na chegada: R$ ${valorPendente}` : null,
       `Check-in: ${checkin}`,
       `Check-out: ${checkout}`,
       link ? `
@@ -470,29 +465,6 @@ ${link}` : null,
             </button>
           )}
         </div>
-
-        <div className="flex items-center gap-2 mt-2">
-          <input
-            type="checkbox"
-            id="reservaDireta"
-            checked={reservaDireta}
-            onChange={(e) => setReservaDireta(e.target.checked)}
-          />
-          <label htmlFor="reservaDireta" className="text-sm text-muted-foreground">Reserva direta (pagamento pendente na chegada)</label>
-        </div>
-
-        {reservaDireta && (
-          <div>
-            <label className="block text-xs font-medium text-muted-foreground mb-1">Valor pendente (R$)</label>
-            <input
-              type="text"
-              placeholder="Ex: 450,00"
-              value={valorPendente}
-              onChange={(e) => setValorPendente(e.target.value)}
-              className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm outline-none focus:border-primary"
-            />
-          </div>
-        )}
 
         {checkin && checkout && (
           <div className="mt-4 space-y-3">
